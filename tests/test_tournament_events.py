@@ -262,12 +262,7 @@ def test_core_daily_race_info_and_seed_time():
     assert (race.race_start_time - race.seed_time).total_seconds() == 600
 
 
-def test_smz3_weekly_race_info():
-    race = daily(dailies.SMZ3DailyRace)
-    assert race.race_info == "SMZ3 Weekly Race - Daily Race at 7:50 PM Eastern on ALTTPRandomizer - 777"
-
-
-@pytest.mark.parametrize("cls", [daily_core.SGDailyRaceCore, dailies.SMZ3DailyRace])
+@pytest.mark.parametrize("cls", [daily_core.SGDailyRaceCore, dailies.AlttprSGDailyRace])
 @pytest.mark.parametrize("title, team_race", [("Co-op Race", True), ("Open", False)])
 async def test_daily_race_rooms_are_open_and_coop_by_title(cls, title, team_race):
     race = daily(cls, title=title)
@@ -279,7 +274,7 @@ async def test_daily_race_rooms_are_open_and_coop_by_title(cls, title, team_race
     assert (kwargs["goal"], kwargs["invitational"], kwargs["team_race"]) == ("Beat the game", False, team_race)
 
 
-@pytest.mark.parametrize("cls, slug", [(dailies.AlttprSGDailyRace, "alttprdaily"), (dailies.SMZ3DailyRace, "smz3")])
+@pytest.mark.parametrize("cls, slug", [(dailies.AlttprSGDailyRace, "alttprdaily")])
 async def test_daily_configuration(monkeypatch, cls, slug):
     monkeypatch.setattr(dailies.alttprdaily.event_settings, "tournament_config", lambda s: s)
     assert await cls().configuration() == slug

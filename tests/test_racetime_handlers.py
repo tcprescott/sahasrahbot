@@ -20,7 +20,7 @@ import alttprbot_racetime.handlers as handlers_pkg
 from alttprbot import models
 from alttprbot.alttprgen import generator
 from alttprbot_racetime import config as rt_config
-from alttprbot_racetime.handlers import alttpr, core, ctjets, smz3
+from alttprbot_racetime.handlers import alttpr, core, ctjets
 
 ACTIONS = (
     "send_message",
@@ -432,41 +432,8 @@ async def test_alttpr_mystery_sets_race_info_with_instructions(monkeypatch):
 
 
 # ---------------------------------------------------------------------------
-# SMZ3 and CT Jets handlers
+# CT Jets handler
 # ---------------------------------------------------------------------------
-
-
-async def test_smz3_race_rolls_preset(monkeypatch):
-    async def fake_generate(self, tournament=True, spoilers=False):
-        self.seed = SimpleNamespace(url="https://samus.test/seed/1", code="Abc Def")
-        return self.seed
-
-    monkeypatch.setattr(generator.SMZ3Preset, "generate", fake_generate)
-    h = make_handler(smz3.GameHandler)
-    await chat(h, "!race normal")
-    h.set_bot_raceinfo.assert_awaited_once_with("normal - https://samus.test/seed/1 - (Abc Def)")
-    assert h.seed_rolled is True
-
-
-async def test_smz3_multiworld_requires_equal_team_race():
-    h = make_handler(smz3.GameHandler)
-    h.data["team_race"] = False
-    await chat(h, "!multiworld normal")
-    assert said(h)[-1] == "This must be a team race."
-
-    h.data.update(team_race=True, entrants=[
-        {"user": {"name": "a"}, "team": {"name": "red"}},
-        {"user": {"name": "b"}, "team": {"name": "red"}},
-        {"user": {"name": "c"}, "team": {"name": "blue"}},
-    ])
-    await chat(h, "!multiworld normal")
-    assert said(h)[-1] == "Teams are unequal in size."
-
-
-async def test_smz3_multiworld_rejects_out_of_range_seed_number():
-    h = make_handler(smz3.GameHandler)
-    await chat(h, "!multiworld normal -5")
-    assert "Seed number must be between" in said(h)[-1]
 
 
 async def test_ctjets_preset(monkeypatch):

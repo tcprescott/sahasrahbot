@@ -15,7 +15,6 @@ else:
     TOURNAMENT_DATA = {
         # Dailies/Weeklies
         'alttprdaily': dailies.AlttprSGDailyRace,
-        'smz3': dailies.SMZ3DailyRace,
 
         # ALTTPR League
         'invleague': alttprleague.ALTTPRLeague,

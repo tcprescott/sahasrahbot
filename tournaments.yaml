@@ -81,17 +81,6 @@ alttprdaily:
     webhook_mention: 399038388964950016
     show_seed_time: true
 
-smz3:
-  guild: 445948207638511616
-  racetime_category: smz3
-  racetime_goal: Beat the games
-  room_open_time: 60
-  announcement:
-    channel: 451977523123978260
-    heading: SMZ3 Weekly Race
-    mention: 449260882501959700
-    show_seed_time: false
-
 # Only used when config.DEBUG is on (alttprbot/tournaments.py).
 test:
   guild: 508335685044928540

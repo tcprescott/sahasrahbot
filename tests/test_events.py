@@ -206,9 +206,12 @@ def test_daily_announcements_match_the_old_wording():
         f"SpeedGaming Daily Race Series - Daily Race - {start} ({start_r}) on speedgaming"
         f" - Seed Distributed {seed_r} - {url}"
     )
+    # A role mention and no seed time (the shape the removed SMZ3 weekly used).
+    weekly = {'channel_id': 1, 'heading': "Weekly Race", 'mention': "<@&449260882501959700>",
+              'webhook_mention': None, 'show_seed_time': False}
     assert notifications.daily_announcement(
-        room_opened(event_slug="smz3", broadcast_channels=()), notifications.DAILY_ANNOUNCEMENTS['smz3']
-    ) == f"<@&449260882501959700> SMZ3 Weekly Race - Daily Race - {start} ({start_r}) - {url}"
+        room_opened(event_slug="weekly", broadcast_channels=()), weekly
+    ) == f"<@&449260882501959700> Weekly Race - Daily Race - {start} ({start_r}) - {url}"
 
 
 class FakeBot:
