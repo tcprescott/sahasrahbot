@@ -191,6 +191,30 @@ async def test_namespaced_preset_save_and_fetch_roundtrip(db):
     assert await generator.SMPreset().get_presets(namespace="synack") == []
 
 
+@pytest.mark.parametrize("content", [
+    "goal_name: Influkeysia\ndescription: no settings here\n",  # SAHASRAHBOT-D
+    "settings: just a string\n",
+])
+async def test_custom_alttpr_preset_without_settings_is_a_readable_error(content):
+    with pytest.raises(generator.InvalidPresetError, match="no `settings:` section"):
+        await generator.ALTTPRPreset.custom(content, "synack/latest")
+
+
+async def test_custom_preset_that_is_not_a_mapping_is_a_readable_error():
+    with pytest.raises(generator.InvalidPresetError, match="isn't a SahasrahBot preset"):
+        await generator.SMPreset.custom("- just\n- a list\n")
+
+
+async def test_custom_preset_with_bad_yaml_is_a_readable_error():
+    with pytest.raises(generator.InvalidPresetError, match="isn't valid YAML"):
+        await generator.ALTTPRPreset.custom("settings: [unclosed\n", "synack/latest")
+
+
+async def test_custom_mystery_weights_need_no_settings_section():
+    p = await generator.ALTTPRMystery.custom("glitches_required:\n  none: 1\n", "synack/latest")
+    assert p.preset_data == {"glitches_required": {"none": 1}}
+
+
 BROKEN_PRESET = 'goal_name: "Influkeysia"\n  goal: ganon\n'
 
 
@@ -354,17 +378,7 @@ async def test_every_alttpr_preset_generates_with_fake_randomizer(db, randomizer
 # ---------------------------------------------------------------------------
 
 
-MYSTERY_KNOWN_BROKEN = {
-    # KNOWN ISSUE: festive.yaml has no glitches_required, which pyz3r's
-    # generate_random_settings requires, so rolling it raises KeyError.
-    "festive": pytest.mark.xfail(raises=KeyError, strict=True, reason="festive weightset lacks glitches_required"),
-}
-
-
-@pytest.mark.parametrize(
-    "name",
-    [pytest.param(n, marks=MYSTERY_KNOWN_BROKEN[n]) if n in MYSTERY_KNOWN_BROKEN else n for n in preset_names("alttprmystery")],
-)
+@pytest.mark.parametrize("name", preset_names("alttprmystery"))
 async def test_every_mystery_weightset_rolls_settings(name):
     """Rolls each weightset a few times. Rolling is local (pyz3r.mystery); only
     the final seed generation would call a randomizer."""

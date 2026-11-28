@@ -187,7 +187,11 @@ def test_init_sentry_options(monkeypatch):
     monkeypatch.setattr(metrics, '_enabled', False)
     init = mock.Mock()
     monkeypatch.setattr(obs.sentry_sdk, 'init', init)
+    scan = mock.Mock(return_value={})
+    monkeypatch.setattr(obs.sentry_sdk.utils, '_get_installed_modules', scan)
     assert obs.init_sentry(instrument=False) is True
+    # The package list is read before the loop starts, not by the web app's startup (SAHASRAHBOT-F).
+    scan.assert_called_once_with()
     kwargs = init.call_args.kwargs
     assert kwargs['dsn'] == 'https://key@o1.ingest.sentry.io/1'
     assert kwargs['environment'] == 'production'
@@ -199,6 +203,14 @@ def test_init_sentry_options(monkeypatch):
     names = {type(i).__name__ for i in kwargs['integrations']}
     assert {'LoggingIntegration', 'AioHttpIntegration', 'QuartIntegration', 'AioMySQLIntegration'} <= names
     monkeypatch.setattr(metrics, '_enabled', False)
+
+
+def test_warm_installed_modules_tolerates_a_missing_or_failing_helper(monkeypatch):
+    monkeypatch.delattr(obs.sentry_sdk.utils, '_get_installed_modules')
+    obs.warm_installed_modules()
+    monkeypatch.setattr(obs.sentry_sdk.utils, '_get_installed_modules', mock.Mock(side_effect=OSError('disk')),
+                        raising=False)
+    obs.warm_installed_modules()
 
 
 def test_settings_missing_from_config_fall_back(monkeypatch):

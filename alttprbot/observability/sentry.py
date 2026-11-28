@@ -44,6 +44,7 @@ from pathlib import Path
 from typing import Any, Callable, Dict, Iterator, Optional
 
 import sentry_sdk
+import sentry_sdk.utils
 from sentry_sdk.integrations.aiohttp import AioHttpIntegration
 from sentry_sdk.integrations.logging import LoggingIntegration, ignore_logger
 
@@ -268,6 +269,7 @@ def init_sentry(instrument: bool = True) -> bool:
     )
     metrics.configure(metrics_requested())
     _initialized = True
+    warm_installed_modules()
 
     if instrument:
         from alttprbot.observability import instrument as _instrument
@@ -283,6 +285,23 @@ def init_sentry(instrument: bool = True) -> bool:
         'on' if metrics.enabled() else 'off', wrapped,
     )
     return True
+
+
+def warm_installed_modules() -> None:
+    """Read the installed packages list now, before the event loop runs.
+
+    The SDK reads every installed package's metadata the first time it needs the
+    list (the Quart integration's ASGI middleware at web startup, and the modules
+    on the first event), then caches it. Done on the loop, that froze it for 11s
+    after a deploy (SAHASRAHBOT-F). A private helper, so a missing one is skipped.
+    """
+    scan = getattr(sentry_sdk.utils, '_get_installed_modules', None)
+    if scan is None:
+        return
+    try:
+        scan()
+    except Exception:  # noqa: BLE001 - only a warm-up; the SDK reads it again later
+        logger.debug('Could not pre-read installed packages for Sentry.', exc_info=True)
 
 
 def enabled() -> bool:
