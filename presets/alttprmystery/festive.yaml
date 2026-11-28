@@ -1,5 +1,7 @@
 description: The default.  Offers every setting, but with some balance.
 festive: true
+glitches_required:
+  none: 1
 item_placement:
   basic: 1
   advanced: 1
@@ -11,6 +13,12 @@ dungeon_items:
 accessibility:
   items: 1
   locations: 1
+goals:
+  ganon: 1
+tower_open:
+  "7": 1
+ganon_open:
+  "7": 1
 world_state:
   standard: 1
   open: 1
@@ -29,3 +37,13 @@ item_functionality:
   normal: 100
   hard: 0
   expert: 0
+entrance_shuffle:
+  none: 1
+boss_shuffle:
+  none: 1
+enemy_shuffle:
+  none: 1
+enemy_damage:
+  default: 1
+enemy_health:
+  default: 1

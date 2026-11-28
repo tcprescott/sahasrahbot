@@ -84,6 +84,8 @@ class SahasrahBotPresetCore():
     randomizer: str = "default"
     preset_data: dict | None = None
     raw: str | None = None
+    # Top-level sections an uploaded preset must have before it can be rolled.
+    required_sections: tuple[str, ...] = ()
 
     @property
     def global_preset_path(self) -> str:
@@ -107,7 +109,20 @@ class SahasrahBotPresetCore():
     @classmethod
     async def custom(cls, content, preset_name=None):
         preset = cls(preset_name)
-        preset.preset_data = yaml.safe_load(content)
+        label = preset_name or "you uploaded"
+        data = parse_preset_yaml(content, label)
+        if not isinstance(data, dict):
+            raise InvalidPresetError(
+                f"The preset {label} isn't a SahasrahBot preset: it should be YAML with named sections, "
+                f"such as `settings:`."
+            )
+        missing = [section for section in cls.required_sections if not isinstance(data.get(section), dict)]
+        if missing:
+            raise InvalidPresetError(
+                f"The preset {label} has no `{missing[0]}:` section, so there's nothing to roll. "
+                f"See https://sahasrahbot.synack.live/presets.html for how a preset is laid out."
+            )
+        preset.preset_data = data
 
         return preset
 
@@ -185,6 +200,7 @@ class SahasrahBotPresetCore():
 
 class ALTTPRPreset(SahasrahBotPresetCore):
     randomizer = 'alttpr'
+    required_sections = ('settings',)
 
     async def generate(self, hints=False, nohints=False, spoilers="off", tournament=True, allow_quickswap=False,
                        endpoint_prefix="", branch=None) -> ALTTPRClient:
@@ -365,6 +381,7 @@ class ALTTPRMystery(SahasrahBotPresetCore):
 
 class SMPreset(SahasrahBotPresetCore):
     randomizer = 'sm'
+    required_sections = ('settings',)
     randomizer_class = SMClient
     spoiler_key: str | None = None
     seed: SMClient | None = None
