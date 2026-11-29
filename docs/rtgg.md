@@ -39,26 +39,6 @@ SahasrahBot, after the start of the race in RaceTime.gg, will post the spoiler l
 
 This bot will inform you when you're ready to begin racing.
 
-## SMZ3 Commands
-
-### !race
-Use this command in the RaceTime.gg race room.
-
-This allows you to generate a game using a pre-defined combination of settings.
-
-Example: `!race normal`
-
-Here is a [list of currently supported presets](presets.md).  The preset name will be the name of the file without the .yaml extension.
-
-### !multiworld
-Use this command in the RaceTime.gg race room.
-
-This allows you to generate a multiworld game in a team race room, creating a multiworld for each team.  The race must be a team race.
-
-Example: `!multiworld normal`
-
-Here is a [list of currently supported presets](presets.md).  The preset name will be the name of the file without the .yaml extension.
-
 ## The Legend of Zelda Randomizer (Z1R)
 
 ### !flags

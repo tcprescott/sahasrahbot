@@ -75,10 +75,6 @@ EXPECTED = {
         racetime_goal='Beat the game - Casual', event_slug='alttprdaily', room_open_time=60,
         audit_channel=None, helper_roles=None, stream_delay=0,
     ),
-    dailies.SMZ3DailyRace: dict(
-        guild=445948207638511616, racetime_category='smz3', racetime_goal='Beat the games',
-        event_slug='smz3', room_open_time=60, audit_channel=None,
-    ),
     test_tournament.TestTournament: dict(
         guild=508335685044928540, racetime_category='test', racetime_goal='Beat the game',
         event_slug='test', audit_channel=channel(537469084527230976), commentary_channel=None,
@@ -100,7 +96,7 @@ async def test_event_config_matches_the_old_hardcoded_values(fake_discord, cls):
 
 
 def test_every_registered_event_has_settings():
-    for slug in ('alttpr', 'invleague', 'alttprleague', 'alttprdaily', 'smz3', 'test'):
+    for slug in ('alttpr', 'invleague', 'alttprleague', 'alttprdaily', 'test'):
         assert slug in settings.SETTINGS
 
 
@@ -135,7 +131,6 @@ def test_load_rejects_typos(tmp_path, extra, match):
 
 def test_announcements_are_only_on_the_dailies():
     assert settings.announcement('alttprdaily')['channel'] == 307861467838021633
-    assert settings.announcement('smz3')['mention'] == 449260882501959700
     assert settings.announcement('alttpr') is None
     assert settings.announcement('missing') is None
 
@@ -150,13 +145,6 @@ def test_daily_announcement_settings_match_the_old_table():
             'mention': None,
             'webhook_mention': "<@&399038388964950016>",
             'show_seed_time': True,
-        },
-        'smz3': {
-            'channel_id': 451977523123978260,
-            'heading': "SMZ3 Weekly Race",
-            'mention': "<@&449260882501959700>",
-            'webhook_mention': None,
-            'show_seed_time': False,
         },
     }
 

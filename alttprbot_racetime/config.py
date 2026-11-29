@@ -46,10 +46,6 @@ else:
             category_slug='smr',
             handler_class=handlers.smr.GameHandler,
         ),
-        'smz3': RacetimeBotConfig(
-            category_slug='smz3',
-            handler_class=handlers.smz3.GameHandler,
-        ),
         'twwr': RacetimeBotConfig(
             category_slug='twwr',
             handler_class=handlers.twwr.GameHandler,

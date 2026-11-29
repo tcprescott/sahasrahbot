@@ -12,7 +12,7 @@ import pytest
 
 from alttprbot import models
 from alttprbot.alttprgen import generator
-from alttprbot_racetime.handlers import alttpr, ff1r, smr, smz3, z1r, z2r
+from alttprbot_racetime.handlers import alttpr, ff1r, smr, z1r, z2r
 from alttprbot_racetime.handlers import test as test_category
 from alttprbot_racetime.handlers.core import MSG_GENERATING, MSG_NO_PRESET, MSG_ROLL_COMPLETE
 from tests.test_racetime_handlers import chat, fake_seed, make_handler, said
@@ -317,37 +317,6 @@ async def test_test_category_countdown(monkeypatch):
     assert said(h) == ["initated test command, waiting 5 seconds", "test command complete",
                        "initated test command, waiting 30 seconds", "test command complete",
                        "Invalid number of seconds"]
-
-
-# ---------------------------------------------------------------------------
-# SMZ3 multiworld success
-# ---------------------------------------------------------------------------
-
-
-async def test_smz3_multiworld_rolls_each_team(monkeypatch):
-    make = mock.AsyncMock(side_effect=lambda preset, players, **kw: SimpleNamespace(url=f"https://samus.test/{players[0]}"))
-    monkeypatch.setattr(smz3.smz3multi, "generate_multiworld", make)
-    h = make_handler(smz3.GameHandler)
-    h.data.update(team_race=True, entrants=TEAMS)
-
-    await chat(h, "!multiworld normal 7")
-
-    assert sorted(c.args[1] for c in make.await_args_list) == [["a"], ["b"]]
-    assert make.await_args.kwargs == {"tournament": True, "randomizer": "smz3", "seed_number": 7}
-    h.set_bot_raceinfo.assert_awaited_once_with("SMZ3 Multiworld - normal")
-
-    h2 = make_handler(smz3.GameHandler)
-    h2.data.update(team_race=True, entrants=TEAMS)
-    make.side_effect = RuntimeError("samus down")
-    await chat(h2, "!multiworld normal")
-    assert said(h2)[-1] == "samus down"
-
-
-async def test_smz3_without_preset():
-    h = make_handler(smz3.GameHandler)
-    await chat(h, "!race")
-    await chat(h, "!multiworld")
-    assert said(h) == [MSG_NO_PRESET, MSG_NO_PRESET]
 
 
 # ---------------------------------------------------------------------------
