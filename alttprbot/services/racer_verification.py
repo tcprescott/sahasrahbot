@@ -133,7 +133,7 @@ def tz_aware_greater_than(dt1, dt2):
     return dt1 > dt2
 
 
-async def determine_eligibility(username: str, user: models.Users, racer_verification: models.RacerVerification):
+async def determine_eligibility(user: models.Users, racer_verification: models.RacerVerification):
     """``(eligible, race_count)``, counting finished racetime.gg races."""
     try:
         rtgg_categories = racer_verification.racetime_categories.split(',')
@@ -501,7 +501,7 @@ async def _recheck(rv: models.RacerVerification, racer: models.VerifiedRacer, ou
                            details={'racer_verification_id': rv.id, 'racer_discord_id': user.discord_user_id,
                                     'reason': 'left_server'})
         return 'left'
-    eligible, count = await determine_eligibility(username, user, rv)
+    eligible, count = await determine_eligibility(user, rv)
     if eligible:
         racer.last_verified = now
         racer.estimated_count = count

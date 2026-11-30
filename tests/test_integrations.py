@@ -139,10 +139,10 @@ async def test_determine_eligibility_counts_racetime_races(monkeypatch):
                          minimum_races=2, time_period_days=30)
 
     # use_alttpr_ladder is ignored: the ALTTPR Ladder's site is gone.
-    assert await verification.determine_eligibility("runner", user, rv) == (True, 2)
+    assert await verification.determine_eligibility(user, rv) == (True, 2)
     rtgg_count.assert_awaited_once_with("abc", ["alttpr", "smz3"], days=30, max_count=2)
     rtgg_count.return_value = 1
-    assert await verification.determine_eligibility("runner", user, rv) == (False, 1)
+    assert await verification.determine_eligibility(user, rv) == (False, 1)
 
 
 async def test_verification_records(db):

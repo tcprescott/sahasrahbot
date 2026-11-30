@@ -256,7 +256,7 @@ def counts(monkeypatch):
     """Race counts by discord id for determine_eligibility."""
     table = {}
 
-    async def eligibility(username, user, verification):
+    async def eligibility(user, verification):
         count = table[user.discord_user_id]
         return count >= verification.minimum_races, count
 
