@@ -8,7 +8,6 @@ type Body = {
   role_id: string
   channel_id: string
   racetime_categories: string[]
-  use_alttpr_ladder: boolean
   minimum_races: number
   time_period_days: number
   reverify_period_days: number | null
@@ -20,7 +19,6 @@ interface Draft {
   roleId: string
   channelId: string
   categories: string[]
-  ladder: boolean
   /** Number inputs are text while someone retypes them. */
   minimum: string
   period: string
@@ -34,7 +32,6 @@ function draftOf(v: RacerVerification | undefined): Draft {
     roleId: v?.role_id ?? '',
     channelId: v?.channel_id ?? '',
     categories: v?.racetime_categories ?? ['alttpr'],
-    ladder: v?.use_alttpr_ladder ?? false,
     minimum: String(v?.minimum_races ?? 1),
     period: String(v?.time_period_days ?? 365),
     recheck: v?.reverify_period_days ? String(v.reverify_period_days) : '',
@@ -51,7 +48,7 @@ function wholeNumber(text: string): number | undefined {
 export function check(draft: Draft): string | undefined {
   if (!draft.roleId) return 'Pick the role to give.'
   if (!draft.channelId) return 'Pick the channel for the Verify button.'
-  if (draft.categories.length === 0 && !draft.ladder) return 'Pick at least one racetime.gg category, or count ALTTPR Ladder races.'
+  if (draft.categories.length === 0) return 'Pick at least one racetime.gg category.'
   const minimum = wholeNumber(draft.minimum)
   if (minimum === undefined || minimum < 1) return 'Races needed must be 1 or more.'
   const period = wholeNumber(draft.period)
@@ -66,7 +63,6 @@ function bodyOf(draft: Draft): Body {
     role_id: draft.roleId,
     channel_id: draft.channelId,
     racetime_categories: draft.categories,
-    use_alttpr_ladder: draft.ladder,
     minimum_races: Number(draft.minimum),
     time_period_days: Number(draft.period),
     reverify_period_days: recheck,
@@ -198,10 +194,6 @@ export function VerificationForm({
             </div>
             <span className="field__hint">Finished racetime.gg races in these categories.</span>
           </fieldset>
-          <label className="t-check">
-            <input type="checkbox" checked={draft.ladder} onChange={(e) => set({ ladder: e.target.checked })} /> Also count ALTTPR Ladder
-            races
-          </label>
         </div>
       </Panel>
       <Panel title="Keeping it current">

@@ -1,5 +1,8 @@
 """Racer verification: whether a member has raced enough to earn a guild's
-verified-racer role, counted from racetime.gg and the ALTTPR Ladder.
+verified-racer role, counted from racetime.gg.
+
+The ALTTPR Ladder used to count too, but its site (alttprladder.com) is gone, so
+the ``use_alttpr_ladder`` column is kept and ignored.
 
 A server's Administrators set it up on the website (the Verification section of a
 server) or with ``/racerverification``. Members press the button on the posted
@@ -23,7 +26,7 @@ import isodate
 
 from alttprbot import events, models
 from alttprbot.exceptions import InvalidInputError, NotFoundError
-from alttprbot.integrations import alttprladder, racetime
+from alttprbot.integrations import racetime
 from alttprbot.services import audit, discord_directory, servers
 
 logger = logging.getLogger(__name__)
@@ -130,42 +133,16 @@ def tz_aware_greater_than(dt1, dt2):
     return dt1 > dt2
 
 
-async def get_ladder_count(discord_username, days=365):
-    racer_guid = await alttprladder.get_racer_guid(discord_username)
-    data = await alttprladder.get_racer_history(racer_guid)
-
-    cutoff = datetime.now() - timedelta(days=days)
-    return sum(
-        len([race for race in flag['Results']
-             if datetime.fromisoformat(race['StartDateTime']) > cutoff])
-        for flag in data
-    )
-
-
-# This will be deprecated in the future once we've had ladder 2.0 for a year.
-async def get_ladder_archive_count(discord_id, days=365):
-    now = datetime.now()
-    return await alttprladder.get_archive_race_count(discord_id, start=now - timedelta(days=days), end=now)
-
-
-async def determine_eligibility(username: str, user: models.Users, racer_verification: models.RacerVerification):
-    """``(eligible, race_count)``: ladder races first (when enabled), then racetime.gg
-    races if the ladder alone doesn't reach ``minimum_races``."""
+async def determine_eligibility(user: models.Users, racer_verification: models.RacerVerification):
+    """``(eligible, race_count)``, counting finished racetime.gg races."""
     try:
         rtgg_categories = racer_verification.racetime_categories.split(',')
     except AttributeError:
         rtgg_categories = []
 
-    race_count = 0
-
-    if racer_verification.use_alttpr_ladder:
-        race_count += await get_ladder_count(username, days=racer_verification.time_period_days)
-        race_count += await get_ladder_archive_count(user.discord_user_id, days=racer_verification.time_period_days)
-
-    if race_count < racer_verification.minimum_races:
-        race_count += await get_racetime_count(user.rtgg_id, rtgg_categories,
-                                               days=racer_verification.time_period_days,
-                                               max_count=racer_verification.minimum_races)
+    race_count = await get_racetime_count(user.rtgg_id, rtgg_categories,
+                                          days=racer_verification.time_period_days,
+                                          max_count=racer_verification.minimum_races)
 
     return race_count >= racer_verification.minimum_races, race_count
 
@@ -214,7 +191,6 @@ class VerificationInput:
     role_id: int
     channel_id: int
     racetime_categories: list[str] = field(default_factory=list)
-    use_alttpr_ladder: bool = False
     minimum_races: int = 1
     time_period_days: int = 365
     reverify_period_days: Optional[int] = None
@@ -256,7 +232,7 @@ If you have any questions, please contact a server administrator.
 
 **Requirements:**
 - Must have a RaceTime.gg account linked to your Discord account via SahasrahBot.  You will be supplied a link to do so if this is not already done.
-- Have at least {_plural(rv.minimum_races, 'race')} played in the last {_plural(rv.time_period_days, 'day')} on RaceTime.gg in the following categories: {counted}{' or ALTTPR Ladder races' if rv.use_alttpr_ladder else ''}
+- Have at least {_plural(rv.minimum_races, 'race')} played in the last {_plural(rv.time_period_days, 'day')} on RaceTime.gg in the following categories: {counted}
 - Must be a member of this Discord server
 """
     if rv.reverify_period_days:
@@ -272,8 +248,8 @@ def _validate(data: VerificationInput) -> None:
         raise InvalidInputError(f"The counting period must be between 1 and {MAX_DAYS} days.")
     if data.reverify_period_days is not None and not 1 <= data.reverify_period_days <= MAX_DAYS:
         raise InvalidInputError(f"Recheck every must be between 1 and {MAX_DAYS} days, or empty.")
-    if not data.racetime_categories and not data.use_alttpr_ladder:
-        raise InvalidInputError("Pick at least one racetime.gg category, or count ALTTPR Ladder races.")
+    if not data.racetime_categories:
+        raise InvalidInputError("Pick at least one racetime.gg category.")
     for slug in data.racetime_categories:
         if not slug or len(slug) > 50 or not all(c.isalnum() or c == '-' for c in slug):
             raise InvalidInputError(f"{slug!r} isn't a racetime.gg category.")
@@ -294,7 +270,6 @@ def _settings(data: VerificationInput) -> dict:
     return {
         'role_id': data.role_id,
         'racetime_categories': ','.join(dict.fromkeys(data.racetime_categories)) or None,
-        'use_alttpr_ladder': data.use_alttpr_ladder,
         'minimum_races': data.minimum_races,
         'time_period_days': data.time_period_days,
         'reverify_period_days': data.reverify_period_days,
@@ -306,7 +281,7 @@ def _settings(data: VerificationInput) -> dict:
 def _plain_settings(rv) -> dict:
     return {
         'role_id': rv.role_id, 'channel_id': rv.channel_id, 'racetime_categories': rv.racetime_categories,
-        'use_alttpr_ladder': rv.use_alttpr_ladder, 'minimum_races': rv.minimum_races,
+        'minimum_races': rv.minimum_races,
         'time_period_days': rv.time_period_days, 'reverify_period_days': rv.reverify_period_days,
         'revoke_ineligible': rv.revoke_ineligible, 'audit_channel_id': rv.audit_channel_id,
     }
@@ -324,7 +299,6 @@ async def _summary(rv: models.RacerVerification, names: Optional[dict] = None) -
         'channel_name': names['channels'].get(rv.channel_id),
         'message_id': rv.message_id,
         'racetime_categories': categories_of(rv),
-        'use_alttpr_ladder': rv.use_alttpr_ladder,
         'minimum_races': rv.minimum_races,
         'time_period_days': rv.time_period_days,
         'reverify_period_days': rv.reverify_period_days,
@@ -527,7 +501,7 @@ async def _recheck(rv: models.RacerVerification, racer: models.VerifiedRacer, ou
                            details={'racer_verification_id': rv.id, 'racer_discord_id': user.discord_user_id,
                                     'reason': 'left_server'})
         return 'left'
-    eligible, count = await determine_eligibility(username, user, rv)
+    eligible, count = await determine_eligibility(user, rv)
     if eligible:
         racer.last_verified = now
         racer.estimated_count = count
@@ -585,6 +559,10 @@ async def recheck_due(now: Optional[datetime] = None) -> None:
     """The scheduled job: recheck the racers whose recheck is due, in every server."""
     now = now or datetime.now(timezone.utc)
     for rv in await models.RacerVerification.filter(reverify_period_days__isnull=False):
+        if not categories_of(rv):
+            # Nothing left to count (it counted only the ALTTPR Ladder, which is gone):
+            # rechecking would find everyone short and take their role.
+            continue
         cutoff = now - timedelta(days=rv.reverify_period_days)
         due = await models.VerifiedRacer.filter(racer_verification_id=rv.id, last_verified__lte=cutoff) \
             .prefetch_related('user').order_by('last_verified').limit(RECHECK_BATCH)

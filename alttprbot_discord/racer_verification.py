@@ -43,7 +43,7 @@ class RacerVerificationView(discord.ui.View):
                 ephemeral=True)
             return
 
-        eligible, count = await verification.determine_eligibility(interaction.user.name, user, racer_verification)
+        eligible, count = await verification.determine_eligibility(user, racer_verification)
 
         if eligible:
             await verification.record_verified(user, racer_verification, count)

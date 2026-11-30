@@ -646,7 +646,6 @@ class RacerVerification(BaseModel):
     channel_name: Optional[str] = None
     message_id: Optional[str] = Field(default=None, description="The message with the Verify button; null if never posted")
     racetime_categories: list[str]
-    use_alttpr_ladder: bool
     minimum_races: int
     time_period_days: int
     reverify_period_days: Optional[int] = Field(default=None, description="Recheck verified racers this often; null never")
@@ -666,7 +665,6 @@ class RacerVerificationIn(BaseModel):
     role_id: str
     channel_id: str = Field(description="Where the message with the Verify button is posted")
     racetime_categories: list[str] = Field(default_factory=list, description="racetime.gg category slugs whose finished races count")
-    use_alttpr_ladder: bool = False
     minimum_races: int = Field(default=1, ge=1, le=1000)
     time_period_days: int = Field(default=365, ge=1, le=3650)
     reverify_period_days: Optional[int] = Field(default=None, ge=1, le=3650)

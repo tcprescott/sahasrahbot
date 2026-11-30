@@ -31,7 +31,6 @@ const verification = (overrides: Partial<RacerVerification> = {}): RacerVerifica
   channel_name: '#get-verified',
   message_id: '900',
   racetime_categories: ['alttpr'],
-  use_alttpr_ladder: true,
   minimum_races: 5,
   time_period_days: 365,
   reverify_period_days: 90,
@@ -84,7 +83,8 @@ describe('labels', () => {
   it('describe a verification', () => {
     expect(roleText(verification())).toBe('@Verified Racer')
     expect(roleText(verification({ role_name: null }))).toBe('@deleted role')
-    expect(countsText(verification())).toBe('alttpr, ALTTPR Ladder')
+    expect(countsText(verification())).toBe('alttpr')
+    expect(countsText(verification({ racetime_categories: [] }))).toBe('No categories')
     expect(recheckText(verification())).toBe('Every 90 days')
     expect(recheckText(verification({ reverify_period_days: 1 }))).toBe('Every day')
     expect(recheckText(verification({ reverify_period_days: null }))).toBe('Off')
@@ -93,12 +93,11 @@ describe('labels', () => {
   })
 
   it('check the form before saving', () => {
-    const ok = { roleId: '77', channelId: '300', categories: ['alttpr'], ladder: false, minimum: '5', period: '365', recheck: '', revoke: false, auditChannelId: '' }
+    const ok = { roleId: '77', channelId: '300', categories: ['alttpr'], minimum: '5', period: '365', recheck: '', revoke: false, auditChannelId: '' }
     expect(check(ok)).toBeUndefined()
     expect(check({ ...ok, roleId: '' })).toMatch(/role/)
     expect(check({ ...ok, channelId: '' })).toMatch(/channel/)
     expect(check({ ...ok, categories: [] })).toMatch(/at least one/)
-    expect(check({ ...ok, categories: [], ladder: true })).toBeUndefined()
     expect(check({ ...ok, minimum: '0' })).toMatch(/Races needed/)
     expect(check({ ...ok, period: 'x' })).toMatch(/counting period/)
     expect(check({ ...ok, recheck: '0' })).toMatch(/Recheck/)
@@ -187,7 +186,6 @@ describe('a new verification', () => {
       role_id: '77',
       channel_id: '300',
       racetime_categories: ['alttpr', 'smz3'],
-      use_alttpr_ladder: false,
       minimum_races: 5,
       time_period_days: 365,
       reverify_period_days: 90,
