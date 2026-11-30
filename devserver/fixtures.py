@@ -282,7 +282,7 @@ async def _seed_handmade():
     # --- Racer verification (/servers/<id>/verification) --------------------------
     racer_verification = await models.RacerVerification.create(
         id=1, guild_id=GUILD_ID, channel_id=CHANNEL_GENERAL, message_id=150000000000000001, role_id=ROLE_RACER,
-        racetime_categories="alttpr,smz3", use_alttpr_ladder=True, minimum_races=5, time_period_days=365,
+        racetime_categories="alttpr,smz3", minimum_races=5, time_period_days=365,
         reverify_period_days=90, revoke_ineligible=True, audit_channel_id=CHANNEL_ASYNC_REPORTS,
     )
     now = datetime.datetime.now(datetime.timezone.utc)

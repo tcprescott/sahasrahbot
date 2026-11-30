@@ -541,11 +541,11 @@ async def test_racerverification_create_posts_requirements(db):
     interaction.original.channel = SimpleNamespace(id=300)
 
     await call(cog.create_or_update, cog, interaction, FakeRole(501), racetime_categories="alttpr,smz3",
-               use_alttpr_ladder=True, minimum_races=5, time_period_days=30)
+               minimum_races=5, time_period_days=30)
 
     content = interaction.sent().content
     assert "at least 5 races played in the last 30 days" in content
-    assert "categories: alttpr, smz3 or ALTTPR Ladder races" in content
+    assert "categories: alttpr, smz3\n" in content
     saved = await models.RacerVerification.get(role_id=501)
     assert (saved.guild_id, saved.message_id, saved.channel_id, saved.minimum_races) == (1, 4242, 300, 5)
 

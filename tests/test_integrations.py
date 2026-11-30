@@ -14,7 +14,7 @@ import pytest
 
 import config
 from alttprbot import models, tournaments
-from alttprbot.integrations import alttprladder, holyimage, racetime
+from alttprbot.integrations import holyimage, racetime
 from alttprbot.services import bots, tournament_jobs, tournament_results
 from alttprbot.services import racer_verification as verification
 
@@ -87,37 +87,6 @@ async def test_record_race_failed_post_is_only_logged(racetime_site):
 
 
 # ---------------------------------------------------------------------------
-# ALTTPR Ladder
-# ---------------------------------------------------------------------------
-
-
-@pytest.fixture
-def ladder_site(fake_http, monkeypatch):
-    monkeypatch.setattr(alttprladder, "LADDER_API", fake_http.url("/api"))
-    monkeypatch.setattr(alttprladder, "ARCHIVE_API", fake_http.url("/archive"))
-    return fake_http
-
-
-async def test_ladder_racer_guid_and_history(ladder_site):
-    ladder_site.add("GET", "/api/GetActiveRacers", body=json.dumps([
-        {"DiscordName": "someone", "RacerGUID": "g1"}, {"DiscordName": "runner", "RacerGUID": "g2"},
-    ]))
-    ladder_site.add("GET", "/api/GetRacerHistory", body=json.dumps([{"Results": []}]))
-    assert await alttprladder.get_racer_guid("runner") == "g2"
-    assert await alttprladder.get_racer_guid("nobody") is None
-    assert await alttprladder.get_racer_history("g2") == [{"Results": []}]
-    assert ladder_site.requests[-1].query == {"RacerGUID": "g2", "flag_id": "0"}
-
-
-async def test_ladder_archive_count_formats_dates(ladder_site):
-    ladder_site.add("GET", "/archive/GetRacerRaceHistory", body=json.dumps({"TotalCount": 7}))
-    count = await alttprladder.get_archive_race_count(
-        123, start=datetime.datetime(2025, 1, 2), end=datetime.datetime(2026, 3, 4))
-    assert count == 7
-    assert ladder_site.requests[0].query == {"discordid": "123", "startdt": "01022025", "enddt": "03042026"}
-
-
-# ---------------------------------------------------------------------------
 # Holy images
 # ---------------------------------------------------------------------------
 
@@ -162,40 +131,18 @@ async def test_racetime_count_stops_on_non_json(monkeypatch):
     assert await verification.get_racetime_count("abc", ["alttpr"], max_count=5) == 0
 
 
-async def test_ladder_count_counts_recent_results(monkeypatch):
-    recent = (datetime.datetime.now() - datetime.timedelta(days=2)).isoformat()
-    old = (datetime.datetime.now() - datetime.timedelta(days=500)).isoformat()
-    monkeypatch.setattr(alttprladder, "get_racer_guid", mock.AsyncMock(return_value="g"))
-    history = mock.AsyncMock(return_value=[{"Results": [{"StartDateTime": recent}, {"StartDateTime": old}]},
-                                           {"Results": [{"StartDateTime": recent}]}])
-    monkeypatch.setattr(alttprladder, "get_racer_history", history)
-    assert await verification.get_ladder_count("runner", days=365) == 2
-    history.assert_awaited_once_with("g")
-
-
-@pytest.mark.parametrize(
-    "use_ladder, ladder, archive, rtgg, expected",
-    [
-        (False, 0, 0, 2, (True, 2)),
-        (False, 0, 0, 1, (False, 1)),
-        (True, 1, 1, 0, (True, 2)),   # the ladder alone is enough: racetime.gg isn't asked
-        (True, 1, 0, 3, (True, 4)),
-    ],
-)
-async def test_determine_eligibility(monkeypatch, use_ladder, ladder, archive, rtgg, expected):
-    monkeypatch.setattr(verification, "get_ladder_count", mock.AsyncMock(return_value=ladder))
-    monkeypatch.setattr(verification, "get_ladder_archive_count", mock.AsyncMock(return_value=archive))
-    rtgg_count = mock.AsyncMock(return_value=rtgg)
+async def test_determine_eligibility_counts_racetime_races(monkeypatch):
+    rtgg_count = mock.AsyncMock(return_value=2)
     monkeypatch.setattr(verification, "get_racetime_count", rtgg_count)
     user = SimpleNamespace(discord_user_id=5, rtgg_id="abc")
-    rv = SimpleNamespace(racetime_categories="alttpr,smz3", use_alttpr_ladder=use_ladder,
+    rv = SimpleNamespace(racetime_categories="alttpr,smz3", use_alttpr_ladder=True,
                          minimum_races=2, time_period_days=30)
 
-    assert await verification.determine_eligibility("runner", user, rv) == expected
-    if ladder + archive >= 2:
-        rtgg_count.assert_not_called()
-    else:
-        rtgg_count.assert_awaited_once_with("abc", ["alttpr", "smz3"], days=30, max_count=2)
+    # use_alttpr_ladder is ignored: the ALTTPR Ladder's site is gone.
+    assert await verification.determine_eligibility("runner", user, rv) == (True, 2)
+    rtgg_count.assert_awaited_once_with("abc", ["alttpr", "smz3"], days=30, max_count=2)
+    rtgg_count.return_value = 1
+    assert await verification.determine_eligibility("runner", user, rv) == (False, 1)
 
 
 async def test_verification_records(db):

@@ -22,7 +22,6 @@ class RacerVerification(commands.GroupCog, name="racerverification"):
     @app_commands.command(description="Create a racer verification message.")
     @app_commands.describe(role="The role to assign to verified racers.")
     @app_commands.describe(racetime_categories="A comma-separated list of racetime categories to include in verification.")
-    @app_commands.describe(use_alttpr_ladder="Set to true to include ALTTPR ladder in the verification requirements.")
     @app_commands.describe(minimum_races="Minimum number of races required to be verified.")
     @app_commands.describe(time_period_days="How long back to look to verify the racer.")
     @app_commands.describe(reverify_period_days="How often should the racer be required to reverify.  Leave blank to disable reverification.")
@@ -33,7 +32,6 @@ class RacerVerification(commands.GroupCog, name="racerverification"):
         interaction: discord.Interaction,
         role: discord.Role,
         racetime_categories: str = None,
-        use_alttpr_ladder: bool = False,
         minimum_races: int = 1,
         time_period_days: int = 365,
         reverify_period_days: int = None,
@@ -48,7 +46,6 @@ class RacerVerification(commands.GroupCog, name="racerverification"):
             guild_id=interaction.guild.id,
             role_id=role.id,
             racetime_categories=racetime_categories,
-            use_alttpr_ladder=use_alttpr_ladder,
             minimum_races=minimum_races,
             time_period_days=time_period_days,
             reverify_period_days=reverify_period_days,

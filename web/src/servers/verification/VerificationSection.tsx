@@ -34,8 +34,8 @@ export function roleText(v: Pick<RacerVerification, 'role_name'>) {
   return v.role_name ?? '@deleted role'
 }
 
-export function countsText(v: Pick<RacerVerification, 'racetime_categories' | 'use_alttpr_ladder'>) {
-  return [...v.racetime_categories, ...(v.use_alttpr_ladder ? ['ALTTPR Ladder'] : [])].join(', ')
+export function countsText(v: Pick<RacerVerification, 'racetime_categories'>) {
+  return v.racetime_categories.join(', ') || 'No categories'
 }
 
 export function recheckText(v: Pick<RacerVerification, 'reverify_period_days'>) {

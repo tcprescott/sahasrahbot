@@ -99,7 +99,7 @@ async def audit_actions():
 
 async def test_create_posts_the_message_and_records_it(db, server, gateway):
     created = await rv.create(GUILD, ADMIN, form(reverify_period_days=90, revoke_ineligible=True,
-                                                 audit_channel_id=LOG_CHANNEL, use_alttpr_ladder=True))
+                                                 audit_channel_id=LOG_CHANNEL))
     assert created["role_name"] == "Verified Racer"
     assert created["channel_name"] == "get-verified"
     assert created["audit_channel_name"] == "mod-log"
@@ -109,7 +109,7 @@ async def test_create_posts_the_message_and_records_it(db, server, gateway):
     channel, _, content = gateway.posted[0]
     assert channel == CHANNEL
     assert "at least 5 races played in the last 365 days" in content
-    assert "alttpr or ALTTPR Ladder races" in content
+    assert "Ladder" not in content
     assert "counted again every 90 days" in content
     assert await audit_actions() == ['racer_verification.configured']
 
@@ -324,6 +324,23 @@ async def test_recheck_skips_verifications_without_rechecks_and_survives_errors(
     assert len(racers) == 3
     fine = next(r for r in racers.values() if r.user.display_name == "Fine")
     assert fine.last_verified == NOW
+    assert published == []
+
+
+async def test_recheck_leaves_ladder_only_verifications_alone(db, server, gateway, counts, published):
+    """A verification that counted only the ALTTPR Ladder (gone) has nothing left to
+    count, so a recheck would find everyone short and revoke them all. It's skipped."""
+    created = await rv.create(GUILD, ADMIN, form(reverify_period_days=90, revoke_ineligible=True))
+    await models.RacerVerification.filter(id=created["id"]).update(racetime_categories=None,
+                                                                    use_alttpr_ladder=True)
+    await make_racer(created, 101, "Laddered")
+    gateway.members = {101: "laddered"}
+    counts[101] = 0
+
+    await rv.recheck_due(now=NOW)
+
+    assert gateway.removed == []
+    assert await models.VerifiedRacer.exists()
     assert published == []
 
 

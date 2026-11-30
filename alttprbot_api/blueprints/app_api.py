@@ -1157,7 +1157,6 @@ def racer_verification_input(data: schemas.RacerVerificationIn) -> racer_verific
         role_id=_int_id(data.role_id, 'role'),
         channel_id=_int_id(data.channel_id, 'channel'),
         racetime_categories=data.racetime_categories,
-        use_alttpr_ladder=data.use_alttpr_ladder,
         minimum_races=data.minimum_races,
         time_period_days=data.time_period_days,
         reverify_period_days=data.reverify_period_days,
