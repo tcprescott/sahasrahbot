@@ -1,6 +1,12 @@
 import asyncio
+import faulthandler
 import signal
 import urllib.parse
+
+# A crash in native code (SIGSEGV, SIGABRT, ...) kills the process before Python or
+# Sentry can report anything. This prints every thread's Python stack to stderr
+# (the systemd journal) first, so the next one leaves a trace.
+faulthandler.enable(all_threads=True)
 
 import config
 from alttprbot.observability import runtime as observability_runtime
