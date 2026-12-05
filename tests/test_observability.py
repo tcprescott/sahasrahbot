@@ -379,6 +379,22 @@ async def test_heartbeat_runs_and_stops():
         await runtime.stop()
 
 
+async def test_start_resets_the_heartbeat_so_startup_is_not_a_stall(monkeypatch, caplog):
+    """SAHASRAHBOT-F: the heartbeat was stamped at import, so the watchdog's first
+    check reported the whole startup (10.7s) as a blocked loop."""
+    import threading
+    await runtime.stop()
+    monkeypatch.setattr(runtime, '_last_beat', time.monotonic() - 10)
+    runtime.start()
+    try:
+        dog = watchdog.Watchdog(threading.get_ident())
+        with caplog.at_level(logging.ERROR, logger=watchdog.logger.name):
+            assert dog.check() is None
+        assert 'Event loop blocked' not in caplog.text
+    finally:
+        await runtime.stop()
+
+
 def test_watchdog_culprit_names_our_innermost_frame():
     frame = sys._getframe()
     assert watchdog.culprit(frame).startswith('tests/test_observability.py:') is False  # tests aren't "our code"

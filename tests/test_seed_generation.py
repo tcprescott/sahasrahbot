@@ -165,3 +165,30 @@ def test_discord_gateways_register_seed_embeds(monkeypatch):
         assert seed_presenter._tournament_embed_builder is seed_embeds.seed_tournament_embed
     finally:
         seed_presenter.register(*saved)
+
+
+async def test_door_randomizer_runs_with_the_bots_own_python(monkeypatch):
+    """SAHASRAHBOT-M: a bare 'python3' is the system Python under systemd, which
+    lacks the door randomizer's packages (bps), so every door seed failed."""
+    from alttprbot.alttprgen.randomizer import alttprdoor
+    from alttprbot.exceptions import SeedGenerationError
+
+    calls = []
+
+    class FailedProc:
+        returncode = 1
+
+        async def communicate(self):
+            return b"", b"boom"
+
+    async def fake_exec(*args, **kwargs):
+        calls.append(args)
+        return FailedProc()
+
+    monkeypatch.setattr(alttprdoor.asyncio, "create_subprocess_exec", fake_exec)
+    seed = alttprdoor.AlttprDoor(settings={}, spoilers=False, branch="volatile")
+    with pytest.raises(SeedGenerationError):
+        await seed.generate_game()
+    assert calls
+    assert all(args[0] == sys.executable for args in calls)
+    assert calls[0][1] == "DungeonRandomizer.py"

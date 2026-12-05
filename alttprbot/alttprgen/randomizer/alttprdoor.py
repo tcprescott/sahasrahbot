@@ -66,8 +66,11 @@ class AlttprDoor():
                     with attempt:
                         attempts += 1
 
+                        # The bot's own interpreter, which has the packages the door
+                        # randomizer imports (bps, yaml). A bare 'python3' is the
+                        # system Python under systemd, which doesn't.
                         proc = await asyncio.create_subprocess_exec(
-                            'python3',
+                            sys.executable,
                             'DungeonRandomizer.py',
                             '--settingsfile', settings_file_path,
                             stdout=asyncio.subprocess.PIPE,

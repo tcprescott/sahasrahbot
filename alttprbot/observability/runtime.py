@@ -225,9 +225,13 @@ async def _sample_forever() -> None:
 
 def start() -> None:
     """Start the heartbeat, GC timing and (with metrics on) the sampler. Needs a running loop."""
+    global _last_beat
     if _tasks:
         return
     loop = asyncio.get_running_loop()
+    # The import-time value is from before startup, so the watchdog's first check
+    # would report the whole startup as a blocked loop.
+    _last_beat = time.monotonic()
     _tasks.append(loop.create_task(_heartbeat(), name='observability:heartbeat'))
     if metrics.enabled():
         if _gc_callback not in gc.callbacks:
