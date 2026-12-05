@@ -57,15 +57,6 @@ Example: `!race consternation`
 
 Here is a [list of currently supported presets](presets.md).
 
-## Zelda 2 Randomizer (Z2R)
-
-### !flags
-Use this command to roll a seed number and put the seed and flags in the race info and chat.
-
-Example `!flags jhEhMROm7DZ$MHRBTNBhBAh0PSm`
-
-Please be aware that the flag string is not validated.
-
 ## Final Fantasy Randomizer (FF1R)
 
 ### !ff1url

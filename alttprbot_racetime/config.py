@@ -53,9 +53,5 @@ else:
         'z1r': RacetimeBotConfig(
             category_slug='z1r',
             handler_class=handlers.z1r.GameHandler,
-        ),
-        'z2r': RacetimeBotConfig(
-            category_slug='z2r',
-            handler_class=handlers.z2r.GameHandler,
         )
     }

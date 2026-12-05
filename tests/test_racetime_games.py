@@ -1,4 +1,4 @@
-"""Chat commands of the smaller racetime.gg category handlers (SMR, Z1R, Z2R, FF1R,
+"""Chat commands of the smaller racetime.gg category handlers (SMR, Z1R, FF1R,
 the test category) and the ALTTPR spoiler commands.
 
 Built on the helpers in ``tests/test_racetime_handlers.py``: a handler with its
@@ -12,7 +12,7 @@ import pytest
 
 from alttprbot import models
 from alttprbot.alttprgen import generator
-from alttprbot_racetime.handlers import alttpr, ff1r, smr, z1r, z2r
+from alttprbot_racetime.handlers import alttpr, ff1r, smr, z1r
 from alttprbot_racetime.handlers import test as test_category
 from alttprbot_racetime.handlers.core import MSG_GENERATING, MSG_NO_PRESET, MSG_ROLL_COMPLETE
 from tests.test_racetime_handlers import chat, fake_seed, make_handler, said
@@ -186,7 +186,7 @@ async def test_smr_dash_usage_and_errors(monkeypatch):
 
 
 # ---------------------------------------------------------------------------
-# Zelda 1 (z1r), Zelda 2 (z2r), FF1R
+# Zelda 1 (z1r), FF1R
 # ---------------------------------------------------------------------------
 
 
@@ -237,34 +237,6 @@ def test_z1r_random_seed_range():
     assert 0 <= seed <= 8999999999999999999 and flags == "X"
 
 
-async def test_z2r_commands(monkeypatch):
-    monkeypatch.setattr(z2r.random, "randint", lambda a, b: 77)
-    monkeypatch.setattr(z2r.z2r, "mrb", lambda: (88, "MRB", "desc"))
-    monkeypatch.setattr(z2r.z2r, "preset", lambda name: (99, f"F-{name}"))
-
-    h = make_handler(z2r.GameHandler)
-    await chat(h, "!flags XYZ")
-    h.set_bot_raceinfo.assert_awaited_once_with("Seed: 77 - Flags: XYZ")
-
-    h = make_handler(z2r.GameHandler)
-    await chat(h, "!mrb")
-    h.set_bot_raceinfo.assert_awaited_once_with("Seed: 88 - Flags: MRB - desc")
-
-    h = make_handler(z2r.GameHandler)
-    await chat(h, "!flags")
-    assert said(h) == ["You must specify a set of flags!"]
-
-
-@pytest.mark.parametrize("preset", ["maxrando", "groups1", "groups2", "groups3", "groups4", "brackets", "nit",
-                                    "sgl4", "sgl"])
-async def test_z2r_presets(monkeypatch, preset):
-    monkeypatch.setattr(z2r.z2r, "preset", lambda name: (99, f"F-{name}"))
-    h = make_handler(z2r.GameHandler)
-    await chat(h, f"!{preset}")
-    h.set_bot_raceinfo.assert_awaited_once_with(f"Seed: 99 - Flags: F-{preset}")
-    assert h.seed_rolled is True
-
-
 async def test_ff1r_url(monkeypatch):
     monkeypatch.setattr(ff1r, "roll_ffr", lambda url: ("ABCD1234", url + "&s=ABCD1234"))
     h = make_handler(ff1r.GameHandler)
@@ -286,8 +258,7 @@ def test_roll_ffr_replaces_the_seed(monkeypatch):
 
 
 async def test_locked_rooms_refuse_to_roll(fixed_seed):
-    for cls, text in [(z1r.GameHandler, "!flags X"), (z1r.GameHandler, "!race power"), (z2r.GameHandler, "!mrb"),
-                      (z2r.GameHandler, "!flags X"), (z2r.GameHandler, "!nit"),
+    for cls, text in [(z1r.GameHandler, "!flags X"), (z1r.GameHandler, "!race power"),
                       (ff1r.GameHandler, "!ff1url https://x.test/"), (smr.GameHandler, "!varia a b"),
                       (smr.GameHandler, "!dash a"), (smr.GameHandler, "!choozorace a b c d e f g"),
                       (smr.GameHandler, "!multiworld a"), (smr.GameHandler, "!smleagueplayoff a"),

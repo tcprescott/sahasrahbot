@@ -71,7 +71,7 @@ RACETIME_CLIENT_SECRET_OAUTH = ""
 # alttprbot_racetime/config.py; alttprbot_racetime/bot.py refuses to start
 # unless every category has both, so a real config.py must set them all.
 for _slug in ("test", "alttpr", "ct-jets", "ff1r", "smr", "twwr",
-              "z1r", "z2r"):
+              "z1r"):
     _key = _slug.upper().replace("-", "")
     globals()[f"RACETIME_CLIENT_ID_{_key}"] = "placeholder"
     globals()[f"RACETIME_CLIENT_SECRET_{_key}"] = "placeholder"
