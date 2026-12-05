@@ -189,5 +189,6 @@ async def test_door_randomizer_runs_with_the_bots_own_python(monkeypatch):
     seed = alttprdoor.AlttprDoor(settings={}, spoilers=False, branch="volatile")
     with pytest.raises(SeedGenerationError):
         await seed.generate_game()
-    assert calls and all(args[0] == sys.executable for args in calls)
+    assert calls
+    assert all(args[0] == sys.executable for args in calls)
     assert calls[0][1] == "DungeonRandomizer.py"
